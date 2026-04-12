@@ -3,5 +3,351 @@
 /** @typedef {import('./model.js').Group} Group */
 /** @typedef {import('./model.js').Control} Control */
 
-// Placeholder — implemented in Phase 6
-export default {};
+import cytoscape from 'cytoscape';
+import {
+  isAttackBlocked,
+  buildGroupMap,
+  computeRisk,
+} from './model.js';
+
+/**
+ * @typedef {Object} GraphManager
+ * @property {cytoscape.Core} cy - Cytoscape instance
+ * @property {(goals: Goal[], attacks: Attack[], groups: Group[], controls: Control[]) => void} loadElements
+ * @property {(pathGoalIds: string[], pathAttackIds: string[]) => void} highlightPath
+ * @property {() => void} clearHighlights
+ * @property {() => void} autoLayout
+ * @property {(reachability: Map<string, number>) => void} showReachability
+ * @property {() => void} clearReachability
+ * @property {() => Map<string, {x: number, y: number}>} getPositions
+ * @property {boolean} autoLayoutEnabled
+ */
+
+/**
+ * Create and initialize a Cytoscape graph in the given container.
+ * @param {HTMLElement} container
+ * @returns {GraphManager}
+ */
+export function createGraph(container) {
+  const cy = cytoscape({
+    container,
+    style: getCytoscapeStyle(),
+    layout: { name: 'preset' },
+    minZoom: 0.2,
+    maxZoom: 4,
+    wheelSensitivity: 0.3,
+  });
+
+  let autoLayoutEnabled = false;
+
+  /**
+   * Convert domain data to Cytoscape elements and load them.
+   * @param {Goal[]} goals
+   * @param {Attack[]} attacks
+   * @param {Group[]} groups
+   * @param {Control[]} controls
+   */
+  function loadElements(goals, attacks, groups, controls) {
+    const groupMap = buildGroupMap(groups);
+    /** @type {cytoscape.ElementDefinition[]} */
+    const elements = [];
+
+    // Add groups as compound parent nodes (add parents before children)
+    // Sort: top-level groups first, then nested
+    const sortedGroups = [...groups].sort((a, b) => {
+      if (!a.parentId && b.parentId) return -1;
+      if (a.parentId && !b.parentId) return 1;
+      return 0;
+    });
+
+    for (const group of sortedGroups) {
+      elements.push({
+        group: 'nodes',
+        data: {
+          id: `group-${group.id}`,
+          label: group.name,
+          entityType: 'group',
+          entityId: group.id,
+          parent: group.parentId ? `group-${group.parentId}` : undefined,
+          tags: group.tags,
+        },
+        classes: 'group-node',
+      });
+    }
+
+    // Add goals as nodes
+    for (const goal of goals) {
+      elements.push({
+        group: 'nodes',
+        data: {
+          id: `goal-${goal.id}`,
+          label: goal.name,
+          entityType: 'goal',
+          entityId: goal.id,
+          parent: goal.groupId ? `group-${goal.groupId}` : undefined,
+        },
+        position: goal.position || undefined,
+        classes: 'goal-node',
+      });
+    }
+
+    // Add attacks as edges
+    for (const attack of attacks) {
+      const source = goals.find((g) => g.id === attack.sourceId);
+      const target = goals.find((g) => g.id === attack.targetId);
+      const blocked =
+        source && target
+          ? isAttackBlocked(attack, source, target, controls, groupMap)
+          : { blocked: false, reason: null };
+
+      elements.push({
+        group: 'edges',
+        data: {
+          id: `attack-${attack.id}`,
+          source: `goal-${attack.sourceId}`,
+          target: `goal-${attack.targetId}`,
+          label: attack.name,
+          entityType: 'attack',
+          entityId: attack.id,
+          risk: computeRisk(attack),
+          likelihood: attack.likelihood,
+          cost: attack.cost,
+          blocked: blocked.blocked,
+          blockedReason: blocked.reason,
+          tags: attack.tags,
+        },
+        classes: blocked.blocked ? 'attack-edge blocked' : 'attack-edge',
+      });
+    }
+
+    cy.elements().remove();
+    cy.add(elements);
+
+    if (autoLayoutEnabled) {
+      runLayout();
+    } else {
+      // Only layout nodes without positions
+      const nodesWithoutPos = cy.nodes('.goal-node').filter(
+        (/** @type {cytoscape.NodeSingular} */ node) => !node.position().x && !node.position().y,
+      );
+      if (nodesWithoutPos.length > 0) {
+        runLayout();
+      }
+    }
+  }
+
+  /** Run the layout algorithm. */
+  function runLayout() {
+    cy.layout({
+      name: 'cose',
+      animate: true,
+      animationDuration: 500,
+      nodeRepulsion: () => 8000,
+      idealEdgeLength: () => 150,
+      gravity: 0.3,
+      padding: 50,
+      fit: true,
+      nodeDimensionsIncludeLabels: true,
+    }).run();
+  }
+
+  /**
+   * Highlight a path on the graph.
+   * @param {string[]} pathGoalIds
+   * @param {string[]} pathAttackIds
+   */
+  function highlightPath(pathGoalIds, pathAttackIds) {
+    clearHighlights();
+    for (const id of pathGoalIds) {
+      cy.getElementById(`goal-${id}`).addClass('path-highlight');
+    }
+    for (const id of pathAttackIds) {
+      cy.getElementById(`attack-${id}`).addClass('path-highlight');
+    }
+  }
+
+  /** Clear all path highlights. */
+  function clearHighlights() {
+    cy.elements().removeClass('path-highlight');
+  }
+
+  /**
+   * Show reachability coloring on nodes.
+   * @param {Map<string, number>} reachability - Goal ID → cost to reach
+   */
+  function showReachability(reachability) {
+    clearReachability();
+    const maxCost = Math.max(...reachability.values(), 1);
+    for (const [goalId, cost] of reachability) {
+      const node = cy.getElementById(`goal-${goalId}`);
+      const intensity = 1 - cost / maxCost;
+      node.addClass('reachable');
+      node.data('reachIntensity', intensity);
+      node.data('reachCost', cost);
+    }
+    // Mark unreachable nodes
+    cy.nodes('.goal-node').forEach((/** @type {cytoscape.NodeSingular} */ node) => {
+      const goalId = node.data('entityId');
+      if (!reachability.has(goalId)) {
+        node.addClass('unreachable');
+      }
+    });
+  }
+
+  /** Clear reachability coloring. */
+  function clearReachability() {
+    cy.elements().removeClass('reachable unreachable');
+  }
+
+  /** Trigger auto-layout. */
+  function autoLayout() {
+    runLayout();
+  }
+
+  /**
+   * Get current positions of all goal nodes.
+   * @returns {Map<string, {x: number, y: number}>}
+   */
+  function getPositions() {
+    /** @type {Map<string, {x: number, y: number}>} */
+    const positions = new Map();
+    cy.nodes('.goal-node').forEach((/** @type {cytoscape.NodeSingular} */ node) => {
+      const goalId = node.data('entityId');
+      const pos = node.position();
+      positions.set(goalId, { x: pos.x, y: pos.y });
+    });
+    return positions;
+  }
+
+  return {
+    cy,
+    loadElements,
+    highlightPath,
+    clearHighlights,
+    autoLayout,
+    showReachability,
+    clearReachability,
+    getPositions,
+    get autoLayoutEnabled() {
+      return autoLayoutEnabled;
+    },
+    set autoLayoutEnabled(val) {
+      autoLayoutEnabled = val;
+    },
+  };
+}
+
+/**
+ * Get the Cytoscape stylesheet.
+ * @returns {cytoscape.StylesheetStyle[]}
+ */
+function getCytoscapeStyle() {
+  return [
+    // Goal nodes
+    {
+      selector: 'node.goal-node',
+      style: {
+        label: 'data(label)',
+        'text-valign': 'center',
+        'text-halign': 'center',
+        'background-color': '#1a2540',
+        color: '#e2e8f0',
+        'border-width': 2,
+        'border-color': '#00d4ff',
+        'font-size': '12px',
+        'font-family': 'Inter, sans-serif',
+        'text-wrap': 'wrap',
+        'text-max-width': '100px',
+        width: 120,
+        height: 50,
+        shape: 'round-rectangle',
+        'padding': '10px',
+      },
+    },
+    // Group (compound) nodes
+    {
+      selector: 'node.group-node',
+      style: {
+        label: 'data(label)',
+        'text-valign': 'top',
+        'text-halign': 'center',
+        'background-color': 'rgba(124, 77, 255, 0.08)',
+        'background-opacity': 1,
+        'border-width': 2,
+        'border-color': '#7c4dff',
+        'border-style': 'dashed',
+        color: '#7c4dff',
+        'font-size': '14px',
+        'font-weight': 'bold',
+        'font-family': 'Inter, sans-serif',
+        shape: 'round-rectangle',
+        'padding': '30px',
+        'text-margin-y': -10,
+      },
+    },
+    // Attack edges (active)
+    {
+      selector: 'edge.attack-edge',
+      style: {
+        label: 'data(label)',
+        'curve-style': 'bezier',
+        'target-arrow-shape': 'triangle',
+        'target-arrow-color': '#ff3b5c',
+        'line-color': '#ff3b5c',
+        width: 2,
+        'font-size': '10px',
+        'font-family': 'Inter, sans-serif',
+        color: '#8899b4',
+        'text-rotation': 'autorotate',
+        'text-margin-y': -10,
+        'arrow-scale': 1.2,
+      },
+    },
+    // Blocked attacks
+    {
+      selector: 'edge.blocked',
+      style: {
+        'line-color': '#4a5a78',
+        'target-arrow-color': '#4a5a78',
+        'line-style': 'dashed',
+        opacity: 0.5,
+      },
+    },
+    // Path highlight
+    {
+      selector: '.path-highlight',
+      style: {
+        'line-color': '#ffd166',
+        'target-arrow-color': '#ffd166',
+        'border-color': '#ffd166',
+        'border-width': 3,
+        'z-index': 10,
+      },
+    },
+    // Reachable
+    {
+      selector: 'node.reachable',
+      style: {
+        'border-color': '#ff8c42',
+        'border-width': 3,
+      },
+    },
+    // Unreachable
+    {
+      selector: 'node.unreachable',
+      style: {
+        opacity: 0.3,
+      },
+    },
+    // Selected
+    {
+      selector: ':selected',
+      style: {
+        'border-color': '#00d4ff',
+        'border-width': 3,
+        'line-color': '#00d4ff',
+        'target-arrow-color': '#00d4ff',
+      },
+    },
+  ];
+}
