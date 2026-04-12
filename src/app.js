@@ -538,6 +538,69 @@ async function boot() {
   document.getElementById('empty-add-group')?.addEventListener('click', () => toolbar.actions.addGroup());
   document.getElementById('empty-add-goal')?.addEventListener('click', () => toolbar.actions.addGoal());
 
+  // Empty group overlay buttons
+  graph.onEmptyGroupAction = (groupId, action) => {
+    if (action === 'addGoal') {
+      openDialog({
+        title: 'Add Goal',
+        fields: [
+          { name: 'name', label: 'Name', type: 'text', required: true, placeholder: 'e.g. Code exec as www-data' },
+          { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe this goal...' },
+          {
+            name: 'groupId',
+            label: 'Group',
+            type: 'select',
+            defaultValue: groupId,
+            options: [
+              { value: '', label: 'None (ungrouped)' },
+              ...state.groups.map((g) => ({ value: g.id, label: g.name })),
+            ],
+          },
+        ],
+        onSubmit: async (values) => {
+          const goal = createGoal({
+            name: /** @type {string} */ (values.name),
+            description: /** @type {string} */ (values.description),
+            groupId: /** @type {string | null} */ (values.groupId) || null,
+          });
+          await putGoal(db, goal);
+          await reload();
+          showToast('Goal created', 'success');
+        },
+      });
+    } else if (action === 'addGroup') {
+      openDialog({
+        title: 'Add Group',
+        fields: [
+          { name: 'name', label: 'Name', type: 'text', required: true, placeholder: 'e.g. Production VPC' },
+          { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe this boundary...' },
+          {
+            name: 'parentId',
+            label: 'Parent Group',
+            type: 'select',
+            defaultValue: groupId,
+            options: [
+              { value: '', label: 'None (top-level)' },
+              ...state.groups.map((g) => ({ value: g.id, label: g.name })),
+            ],
+          },
+          { name: 'tags', label: 'Tags', type: 'tags', placeholder: 'e.g. local, network' },
+        ],
+        onSubmit: async (values) => {
+          const group = createGroup({
+            name: /** @type {string} */ (values.name),
+            description: /** @type {string} */ (values.description),
+            parentId: /** @type {string | null} */ (values.parentId) || null,
+            tags: /** @type {string[]} */ (values.tags) || [],
+          });
+          await putGroup(db, group);
+          await reload();
+          showToast('Group created', 'success');
+        },
+      });
+    }
+  };
+
   // Load data and render
   async function reload() {
     [state.goals, state.attacks, state.groups, state.controls] = await Promise.all([

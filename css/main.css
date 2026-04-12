@@ -203,6 +203,22 @@ body {
   pointer-events: auto;
 }
 
+/* --- Empty Group Actions --- */
+.empty-group-actions {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: var(--space-xs);
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.empty-group-actions .btn--sm {
+  font-size: var(--text-xs);
+  padding: 2px 8px;
+  height: 26px;
+}
+
 /* --- Detail Panel --- */
 .panel {
   grid-area: panel;

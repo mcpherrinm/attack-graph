@@ -21,6 +21,7 @@ import {
  * @property {() => void} clearReachability
  * @property {() => Map<string, {x: number, y: number}>} getPositions
  * @property {boolean} autoLayoutEnabled
+ * @property {(groupId: string, action: 'addGoal' | 'addGroup') => void} onEmptyGroupAction
  */
 
 /**
@@ -39,6 +40,71 @@ export function createGraph(container) {
   });
 
   let autoLayoutEnabled = false;
+
+  /** @type {((groupId: string, action: 'addGoal' | 'addGroup') => void) | null} */
+  let emptyGroupActionHandler = null;
+
+  /** @type {Map<HTMLElement, cytoscape.NodeSingular>} */
+  let emptyGroupOverlays = new Map();
+
+  const overlayContainer = /** @type {HTMLElement} */ (container.parentElement);
+
+  /** Remove all existing empty-group overlays. */
+  function clearEmptyGroupOverlays() {
+    for (const el of emptyGroupOverlays.keys()) el.remove();
+    emptyGroupOverlays = new Map();
+  }
+
+  /** Create overlays for empty group nodes. */
+  function updateEmptyGroupOverlays() {
+    clearEmptyGroupOverlays();
+
+    cy.nodes('.group-node').forEach((/** @type {cytoscape.NodeSingular} */ groupNode) => {
+      if (groupNode.children().length > 0) return;
+
+      const groupId = groupNode.data('entityId');
+      const overlay = document.createElement('div');
+      overlay.className = 'empty-group-actions';
+
+      const addGroupBtn = document.createElement('button');
+      addGroupBtn.className = 'btn btn--ghost btn--sm';
+      addGroupBtn.textContent = '+ Group';
+      addGroupBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emptyGroupActionHandler?.(groupId, 'addGroup');
+      });
+
+      const addGoalBtn = document.createElement('button');
+      addGoalBtn.className = 'btn btn--ghost btn--sm';
+      addGoalBtn.textContent = '+ Goal';
+      addGoalBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emptyGroupActionHandler?.(groupId, 'addGoal');
+      });
+
+      overlay.append(addGroupBtn, addGoalBtn);
+      overlayContainer.appendChild(overlay);
+      emptyGroupOverlays.set(overlay, groupNode);
+    });
+
+    repositionOverlays();
+  }
+
+  /** Reposition all empty-group overlays to match their nodes. */
+  function repositionOverlays() {
+    for (const [overlay, node] of emptyGroupOverlays) {
+      if (node.removed()) {
+        overlay.style.display = 'none';
+        continue;
+      }
+      const bb = node.renderedBoundingBox();
+      overlay.style.left = `${(bb.x1 + bb.x2) / 2}px`;
+      overlay.style.top = `${(bb.y1 + bb.y2) / 2}px`;
+      overlay.style.display = '';
+    }
+  }
+
+  cy.on('pan zoom resize', repositionOverlays);
 
   /**
    * Convert domain data to Cytoscape elements and load them.
@@ -151,6 +217,8 @@ export function createGraph(container) {
         cy.fit(undefined, 50);
       }
     }
+
+    updateEmptyGroupOverlays();
   }
 
   /** Run the layout algorithm. */
@@ -250,6 +318,10 @@ export function createGraph(container) {
     },
     set autoLayoutEnabled(val) {
       autoLayoutEnabled = val;
+    },
+    /** @param {(groupId: string, action: 'addGoal' | 'addGroup') => void} handler */
+    set onEmptyGroupAction(handler) {
+      emptyGroupActionHandler = handler;
     },
   };
 }
