@@ -533,6 +533,11 @@ async function boot() {
     }
   });
 
+  // Empty state quick-action buttons
+  const emptyStateEl = document.getElementById('empty-state');
+  document.getElementById('empty-add-group')?.addEventListener('click', () => toolbar.actions.addGroup());
+  document.getElementById('empty-add-goal')?.addEventListener('click', () => toolbar.actions.addGoal());
+
   // Load data and render
   async function reload() {
     [state.goals, state.attacks, state.groups, state.controls] = await Promise.all([
@@ -544,6 +549,10 @@ async function boot() {
 
     graph.loadElements(state.goals, state.attacks, state.groups, state.controls);
     updateStatusBar();
+
+    // Show/hide empty state
+    const hasData = state.goals.length > 0 || state.groups.length > 0;
+    emptyStateEl?.classList.toggle('hidden', hasData);
   }
 
   function updateStatusBar() {

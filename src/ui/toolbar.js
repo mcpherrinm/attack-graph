@@ -20,7 +20,7 @@
  * Initialize the toolbar with action buttons.
  * @param {HTMLElement} toolbarEl
  * @param {ToolbarActions} actions
- * @returns {{ setAutoLayoutActive: (active: boolean) => void, setAnalysisActive: (active: boolean) => void }}
+ * @returns {{ setAutoLayoutActive: (active: boolean) => void, setAnalysisActive: (active: boolean) => void, actions: ToolbarActions }}
  */
 export function initToolbar(toolbarEl, actions) {
   // Entity buttons
@@ -75,6 +75,7 @@ export function initToolbar(toolbarEl, actions) {
     setAnalysisActive(active) {
       analyzeBtn.classList.toggle('btn--active', active);
     },
+    actions,
   };
 }
 

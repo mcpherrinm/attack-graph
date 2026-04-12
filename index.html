@@ -25,6 +25,16 @@
     <!-- Cytoscape Canvas -->
     <div class="canvas" id="canvas">
       <div id="cy"></div>
+      <div class="empty-state" id="empty-state">
+        <div class="empty-state__icon">&#x1f6e1;</div>
+        <h2 class="empty-state__title">No attack graph yet</h2>
+        <p class="empty-state__text">Start by adding a <strong>Group</strong> to define a security boundary, then add <strong>Goals</strong> and connect them with <strong>Attacks</strong>.</p>
+        <p class="empty-state__hint">Use the toolbar above or press the buttons below to get started.</p>
+        <div class="empty-state__actions">
+          <button class="btn btn--primary" id="empty-add-group">Add Group</button>
+          <button class="btn btn--ghost" id="empty-add-goal">Add Goal</button>
+        </div>
+      </div>
     </div>
 
     <!-- Detail Panel -->
