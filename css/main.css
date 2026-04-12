@@ -203,6 +203,10 @@ body {
   pointer-events: auto;
 }
 
+.empty-state .btn {
+  pointer-events: auto;
+}
+
 /* --- Empty Group Actions --- */
 .empty-group-actions {
   position: absolute;
