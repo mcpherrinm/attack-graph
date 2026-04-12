@@ -1,249 +1,140 @@
 {
   "version": 1,
-  "exportedAt": "2026-04-12T00:00:00.000Z",
-  "groups": [
-    {
-      "id": "g-aws",
-      "name": "AWS Account",
-      "description": "Production AWS account (123456789012)",
-      "parentId": null,
-      "tags": ["cloud"]
-    },
-    {
-      "id": "g-vpc",
-      "name": "Production VPC",
-      "description": "10.0.0.0/16 — main production VPC with public and private subnets",
-      "parentId": "g-aws",
-      "tags": ["network"]
-    },
-    {
-      "id": "g-public",
-      "name": "Public Subnet",
-      "description": "10.0.1.0/24 — internet-facing subnet behind ALB",
-      "parentId": "g-vpc",
-      "tags": ["network", "local"]
-    },
-    {
-      "id": "g-private",
-      "name": "Private Subnet",
-      "description": "10.0.2.0/24 — no direct internet access, NAT gateway for outbound",
-      "parentId": "g-vpc",
-      "tags": ["network", "local"]
-    },
-    {
-      "id": "g-corp",
-      "name": "Corporate Network",
-      "description": "Office network and VPN, connected to VPC via Direct Connect",
-      "parentId": null,
-      "tags": ["network", "local"]
-    }
-  ],
+  "exportedAt": "2026-04-12T05:44:01.911Z",
   "goals": [
     {
-      "id": "n-internet",
-      "name": "Internet attacker",
-      "description": "Unauthenticated attacker on the public internet",
-      "groupId": null,
-      "position": null
-    },
-    {
-      "id": "n-web-user",
-      "name": "Web server shell",
-      "description": "User-level shell on the web server EC2 instance (www-data)",
-      "groupId": "g-public",
-      "position": null
-    },
-    {
-      "id": "n-web-root",
-      "name": "Web server root",
-      "description": "Root access on the web server EC2 instance",
-      "groupId": "g-public",
-      "position": null
-    },
-    {
-      "id": "n-metadata",
-      "name": "EC2 instance credentials",
-      "description": "Stolen IAM role credentials from EC2 metadata service",
-      "groupId": "g-public",
-      "position": null
-    },
-    {
-      "id": "n-app-user",
-      "name": "App server shell",
-      "description": "User-level shell on the internal application server",
-      "groupId": "g-private",
-      "position": null
+      "id": "n-admin-ws",
+      "name": "Admin workstation",
+      "description": "System administrator's corporate laptop with SSH keys and AWS credentials",
+      "groupId": "g-corp",
+      "position": {
+        "x": 2303.4697252372916,
+        "y": 530.8761733118993
+      }
     },
     {
       "id": "n-app-root",
       "name": "App server root",
       "description": "Root access on the application server",
       "groupId": "g-private",
-      "position": null
+      "position": {
+        "x": 3548.50974189304,
+        "y": 395.0038649083416
+      }
     },
     {
-      "id": "n-rds-read",
-      "name": "Database read access",
-      "description": "Read access to the RDS PostgreSQL database via application credentials",
+      "id": "n-app-user",
+      "name": "App server shell",
+      "description": "User-level shell on the internal application server",
       "groupId": "g-private",
-      "position": null
-    },
-    {
-      "id": "n-rds-admin",
-      "name": "Database admin",
-      "description": "Full DBA access to the RDS instance (schema changes, user management)",
-      "groupId": "g-private",
-      "position": null
-    },
-    {
-      "id": "n-s3",
-      "name": "S3 bucket data",
-      "description": "Access to the production S3 data bucket (customer uploads, backups)",
-      "groupId": "g-aws",
-      "position": null
-    },
-    {
-      "id": "n-console",
-      "name": "AWS console access",
-      "description": "Authenticated access to the AWS management console or API with stolen credentials",
-      "groupId": "g-aws",
-      "position": null
-    },
-    {
-      "id": "n-admin-ws",
-      "name": "Admin workstation",
-      "description": "System administrator's corporate laptop with SSH keys and AWS credentials",
-      "groupId": "g-corp",
-      "position": null
+      "position": {
+        "x": 3251.4984454121386,
+        "y": 393.09675964310327
+      }
     },
     {
       "id": "n-cicd",
       "name": "CI/CD pipeline",
       "description": "Jenkins/CodeBuild pipeline with deploy permissions to production",
       "groupId": "g-private",
-      "position": null
+      "position": {
+        "x": 3859.263110329326,
+        "y": 394.64535838301344
+      }
+    },
+    {
+      "id": "n-console",
+      "name": "AWS console access",
+      "description": "Authenticated access to the AWS management console or API with stolen credentials",
+      "groupId": "g-aws",
+      "position": {
+        "x": 2747.568758350093,
+        "y": 770.0007984180218
+      }
+    },
+    {
+      "id": "n-internet",
+      "name": "Internet attacker",
+      "description": "Unauthenticated attacker on the public internet",
+      "groupId": null,
+      "position": {
+        "x": 2307.9225422734817,
+        "y": 284.3614224549075
+      }
+    },
+    {
+      "id": "n-metadata",
+      "name": "EC2 instance credentials",
+      "description": "Stolen IAM role credentials from EC2 metadata service",
+      "groupId": "g-public",
+      "position": {
+        "x": 2818.93883043316,
+        "y": 599.731908897089
+      }
+    },
+    {
+      "id": "n-rds-admin",
+      "name": "Database admin",
+      "description": "Full DBA access to the RDS instance (schema changes, user management)",
+      "groupId": "g-private",
+      "position": {
+        "x": 3482.685844212378,
+        "y": 225.8338985598347
+      }
+    },
+    {
+      "id": "n-rds-read",
+      "name": "Database read access",
+      "description": "Read access to the RDS PostgreSQL database via application credentials",
+      "groupId": "g-private",
+      "position": {
+        "x": 3174.23900637286,
+        "y": 273.2500545627981
+      }
+    },
+    {
+      "id": "n-s3",
+      "name": "S3 bucket data",
+      "description": "Access to the production S3 data bucket (customer uploads, backups)",
+      "groupId": "g-aws",
+      "position": {
+        "x": 2988.9155569167865,
+        "y": 770.9504279989651
+      }
+    },
+    {
+      "id": "n-web-root",
+      "name": "Web server root",
+      "description": "Root access on the web server EC2 instance",
+      "groupId": "g-public",
+      "position": {
+        "x": 2926.2897905339455,
+        "y": 387.102358312514
+      }
+    },
+    {
+      "id": "n-web-user",
+      "name": "Web server shell",
+      "description": "User-level shell on the web server EC2 instance (www-data)",
+      "groupId": "g-public",
+      "position": {
+        "x": 2618.608667520279,
+        "y": 387.4423838153377
+      }
     }
   ],
   "attacks": [
     {
-      "id": "a-sqli",
-      "name": "SQL injection",
-      "description": "Exploit SQL injection in the web application to gain command execution via database functions",
-      "sourceId": "n-internet",
-      "targetId": "n-web-user",
-      "likelihood": 0.3,
-      "cost": 15,
-      "tags": ["network", "remote"]
-    },
-    {
-      "id": "a-web-privesc",
-      "name": "Kernel privilege escalation",
-      "description": "Exploit an unpatched kernel vulnerability to escalate from www-data to root",
-      "sourceId": "n-web-user",
-      "targetId": "n-web-root",
-      "likelihood": 0.4,
-      "cost": 10,
-      "tags": ["local"]
-    },
-    {
-      "id": "a-ssrf-metadata",
-      "name": "SSRF to metadata service",
-      "description": "Server-side request forgery to 169.254.169.254 to steal IAM role temporary credentials",
-      "sourceId": "n-web-user",
-      "targetId": "n-metadata",
-      "likelihood": 0.5,
-      "cost": 5,
-      "tags": ["local", "network"]
-    },
-    {
-      "id": "a-metadata-s3",
-      "name": "IAM role to S3",
-      "description": "Use stolen IAM role credentials to access the S3 data bucket",
-      "sourceId": "n-metadata",
-      "targetId": "n-s3",
-      "likelihood": 0.8,
-      "cost": 30,
-      "tags": ["cloud"]
-    },
-    {
-      "id": "a-metadata-console",
-      "name": "Stolen credentials to console",
-      "description": "Use stolen IAM temporary credentials to access the AWS console and enumerate resources",
-      "sourceId": "n-metadata",
+      "id": "a-admin-console",
+      "name": "AWS credentials from workstation",
+      "description": "Extract AWS access keys from ~/.aws/credentials on the admin workstation",
+      "sourceId": "n-admin-ws",
       "targetId": "n-console",
-      "likelihood": 0.6,
+      "likelihood": 0.8,
       "cost": 40,
-      "tags": ["cloud"]
-    },
-    {
-      "id": "a-web-db",
-      "name": "Application DB credentials",
-      "description": "Read database connection string from application config on the web server",
-      "sourceId": "n-web-user",
-      "targetId": "n-rds-read",
-      "likelihood": 0.9,
-      "cost": 20,
-      "tags": ["network"]
-    },
-    {
-      "id": "a-db-escalate",
-      "name": "DB privilege escalation",
-      "description": "Escalate from read-only app user to DBA via PostgreSQL vulnerability or credential reuse",
-      "sourceId": "n-rds-read",
-      "targetId": "n-rds-admin",
-      "likelihood": 0.2,
-      "cost": 35,
-      "tags": ["local"]
-    },
-    {
-      "id": "a-phishing",
-      "name": "Spearphishing admin",
-      "description": "Targeted phishing email to system administrator with malicious attachment",
-      "sourceId": "n-internet",
-      "targetId": "n-admin-ws",
-      "likelihood": 0.2,
-      "cost": 25,
-      "tags": ["network", "social"]
-    },
-    {
-      "id": "a-ssh-web",
-      "name": "SSH to web server",
-      "description": "SSH from admin workstation to web server using stored SSH key",
-      "sourceId": "n-admin-ws",
-      "targetId": "n-web-user",
-      "likelihood": 0.9,
-      "cost": 5,
-      "tags": ["network"]
-    },
-    {
-      "id": "a-ssh-app",
-      "name": "SSH to app server",
-      "description": "SSH from admin workstation to application server using stored SSH key",
-      "sourceId": "n-admin-ws",
-      "targetId": "n-app-user",
-      "likelihood": 0.9,
-      "cost": 5,
-      "tags": ["network"]
-    },
-    {
-      "id": "a-app-privesc",
-      "name": "Container escape",
-      "description": "Escape from application container to host via misconfigured Docker socket",
-      "sourceId": "n-app-user",
-      "targetId": "n-app-root",
-      "likelihood": 0.3,
-      "cost": 15,
-      "tags": ["local"]
-    },
-    {
-      "id": "a-lateral-web-app",
-      "name": "Lateral movement to app server",
-      "description": "Pivot from web server to app server via internal API trust or shared credentials",
-      "sourceId": "n-web-root",
-      "targetId": "n-app-user",
-      "likelihood": 0.5,
-      "cost": 10,
-      "tags": ["network"]
+      "tags": [
+        "local"
+      ]
     },
     {
       "id": "a-app-db",
@@ -253,7 +144,21 @@
       "targetId": "n-rds-read",
       "likelihood": 0.9,
       "cost": 15,
-      "tags": ["network"]
+      "tags": [
+        "network"
+      ]
+    },
+    {
+      "id": "a-app-privesc",
+      "name": "Container escape",
+      "description": "Escape from application container to host via misconfigured Docker socket",
+      "sourceId": "n-app-user",
+      "targetId": "n-app-root",
+      "likelihood": 0.3,
+      "cost": 15,
+      "tags": [
+        "local"
+      ]
     },
     {
       "id": "a-cicd-compromise",
@@ -263,40 +168,221 @@
       "targetId": "n-cicd",
       "likelihood": 0.4,
       "cost": 50,
-      "tags": ["local"]
+      "tags": [
+        "local"
+      ]
     },
     {
-      "id": "a-admin-console",
-      "name": "AWS credentials from workstation",
-      "description": "Extract AWS access keys from ~/.aws/credentials on the admin workstation",
-      "sourceId": "n-admin-ws",
+      "id": "a-db-escalate",
+      "name": "DB privilege escalation",
+      "description": "Escalate from read-only app user to DBA via PostgreSQL vulnerability or credential reuse",
+      "sourceId": "n-rds-read",
+      "targetId": "n-rds-admin",
+      "likelihood": 0.2,
+      "cost": 35,
+      "tags": [
+        "local"
+      ]
+    },
+    {
+      "id": "a-lateral-web-app",
+      "name": "Lateral movement to app server",
+      "description": "Pivot from web server to app server via internal API trust or shared credentials",
+      "sourceId": "n-web-root",
+      "targetId": "n-app-user",
+      "likelihood": 0.5,
+      "cost": 10,
+      "tags": [
+        "network"
+      ]
+    },
+    {
+      "id": "a-metadata-console",
+      "name": "Stolen credentials to console",
+      "description": "Use stolen IAM temporary credentials to access the AWS console and enumerate resources",
+      "sourceId": "n-metadata",
       "targetId": "n-console",
-      "likelihood": 0.8,
+      "likelihood": 0.6,
       "cost": 40,
-      "tags": ["local"]
+      "tags": [
+        "cloud"
+      ]
+    },
+    {
+      "id": "a-metadata-s3",
+      "name": "IAM role to S3",
+      "description": "Use stolen IAM role credentials to access the S3 data bucket",
+      "sourceId": "n-metadata",
+      "targetId": "n-s3",
+      "likelihood": 0.8,
+      "cost": 30,
+      "tags": [
+        "cloud"
+      ]
+    },
+    {
+      "id": "a-phishing",
+      "name": "Spearphishing admin",
+      "description": "Targeted phishing email to system administrator with malicious attachment",
+      "sourceId": "n-internet",
+      "targetId": "n-admin-ws",
+      "likelihood": 0.2,
+      "cost": 25,
+      "tags": [
+        "network",
+        "social"
+      ]
+    },
+    {
+      "id": "a-sqli",
+      "name": "SQL injection",
+      "description": "Exploit SQL injection in the web application to gain command execution via database functions",
+      "sourceId": "n-internet",
+      "targetId": "n-web-user",
+      "likelihood": 0.3,
+      "cost": 15,
+      "tags": [
+        "network",
+        "remote"
+      ]
+    },
+    {
+      "id": "a-ssh-app",
+      "name": "SSH to app server",
+      "description": "SSH from admin workstation to application server using stored SSH key",
+      "sourceId": "n-admin-ws",
+      "targetId": "n-app-user",
+      "likelihood": 0.9,
+      "cost": 5,
+      "tags": [
+        "network"
+      ]
+    },
+    {
+      "id": "a-ssh-web",
+      "name": "SSH to web server",
+      "description": "SSH from admin workstation to web server using stored SSH key",
+      "sourceId": "n-admin-ws",
+      "targetId": "n-web-user",
+      "likelihood": 0.9,
+      "cost": 5,
+      "tags": [
+        "network"
+      ]
+    },
+    {
+      "id": "a-ssrf-metadata",
+      "name": "SSRF to metadata service",
+      "description": "Server-side request forgery to 169.254.169.254 to steal IAM role temporary credentials",
+      "sourceId": "n-web-user",
+      "targetId": "n-metadata",
+      "likelihood": 0.5,
+      "cost": 5,
+      "tags": [
+        "local",
+        "network"
+      ]
+    },
+    {
+      "id": "a-web-db",
+      "name": "Application DB credentials",
+      "description": "Read database connection string from application config on the web server",
+      "sourceId": "n-web-user",
+      "targetId": "n-rds-read",
+      "likelihood": 0.9,
+      "cost": 20,
+      "tags": [
+        "network"
+      ]
+    },
+    {
+      "id": "a-web-privesc",
+      "name": "Kernel privilege escalation",
+      "description": "Exploit an unpatched kernel vulnerability to escalate from www-data to root",
+      "sourceId": "n-web-user",
+      "targetId": "n-web-root",
+      "likelihood": 0.4,
+      "cost": 10,
+      "tags": [
+        "local"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "g-aws",
+      "name": "AWS Account",
+      "description": "Production AWS account (123456789012)",
+      "parentId": null,
+      "tags": [
+        "cloud"
+      ]
+    },
+    {
+      "id": "g-corp",
+      "name": "Corporate Network",
+      "description": "Office network and VPN, connected to VPC via Direct Connect",
+      "parentId": null,
+      "tags": [
+        "network",
+        "local"
+      ]
+    },
+    {
+      "id": "g-private",
+      "name": "Private Subnet",
+      "description": "10.0.2.0/24 — no direct internet access, NAT gateway for outbound",
+      "parentId": "g-vpc",
+      "tags": [
+        "network",
+        "local"
+      ]
+    },
+    {
+      "id": "g-public",
+      "name": "Public Subnet",
+      "description": "10.0.1.0/24 — internet-facing subnet behind ALB",
+      "parentId": "g-vpc",
+      "tags": [
+        "network",
+        "local"
+      ]
+    },
+    {
+      "id": "g-vpc",
+      "name": "Production VPC",
+      "description": "10.0.0.0/16 — main production VPC with public and private subnets",
+      "parentId": "g-aws",
+      "tags": [
+        "network"
+      ]
     }
   ],
   "controls": [
-    {
-      "id": "c-waf",
-      "name": "AWS WAF",
-      "description": "Web Application Firewall on the ALB filtering SQL injection and common web attacks",
-      "groupId": "g-public",
-      "affectedAttackTags": ["remote"]
-    },
-    {
-      "id": "c-sg",
-      "name": "Security groups",
-      "description": "VPC security groups restricting inbound traffic to private subnet from public subnet only on specific ports",
-      "groupId": "g-private",
-      "affectedAttackTags": ["network"]
-    },
     {
       "id": "c-imdsv2",
       "name": "IMDSv2 enforcement",
       "description": "EC2 instance metadata service v2 with hop limit 1, preventing SSRF-based credential theft",
       "groupId": "g-public",
       "affectedAttackTags": []
+    },
+    {
+      "id": "c-sg",
+      "name": "Security groups",
+      "description": "VPC security groups restricting inbound traffic to private subnet from public subnet only on specific ports",
+      "groupId": "g-private",
+      "affectedAttackTags": [
+        "network"
+      ]
+    },
+    {
+      "id": "c-waf",
+      "name": "AWS WAF",
+      "description": "Web Application Firewall on the ALB filtering SQL injection and common web attacks",
+      "groupId": "g-public",
+      "affectedAttackTags": [
+        "remote"
+      ]
     }
   ]
 }
