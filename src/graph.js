@@ -147,6 +147,8 @@ export function createGraph(container) {
       );
       if (nodesWithoutPos.length > 0) {
         runLayout();
+      } else {
+        cy.fit(undefined, 50);
       }
     }
   }
