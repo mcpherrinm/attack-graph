@@ -627,9 +627,10 @@ async function boot() {
     graph.loadElements(state.goals, state.attacks, state.groups, state.controls);
     updateStatusBar();
 
-    // Show/hide empty state
+    // Show/hide empty state, disable graph interaction when empty
     const hasData = state.goals.length > 0 || state.groups.length > 0;
     emptyStateEl?.classList.toggle('hidden', hasData);
+    canvasEl.style.pointerEvents = hasData ? '' : 'none';
   }
 
   function updateStatusBar() {
