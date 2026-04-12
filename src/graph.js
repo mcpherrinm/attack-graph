@@ -361,41 +361,45 @@ function getCytoscapeStyle() {
         'text-valign': 'top',
         'text-halign': 'center',
         'background-opacity': 1,
-        'border-width': 2,
-        'border-style': 'dashed',
-        'font-size': '14px',
+        'border-width': 1,
+        'border-style': 'solid',
+        'font-size': '12px',
         'font-weight': 'bold',
         'font-family': 'Inter, sans-serif',
+        color: '#c8d3e0',
         shape: 'round-rectangle',
         'padding': '30px',
-        'text-margin-y': -10,
+        'text-margin-y': 2,
+        'text-background-opacity': 1,
+        'text-background-padding': '6px',
+        'text-background-shape': 'roundrectangle',
       },
     },
-    // Depth 0 – purple
+    // Depth 0 – slate blue
     {
       selector: 'node.group-depth-0',
       style: {
-        'background-color': 'rgba(124, 77, 255, 0.08)',
-        'border-color': '#7c4dff',
-        color: '#7c4dff',
+        'background-color': '#0f1623',
+        'border-color': '#1a2538',
+        'text-background-color': '#141d2e',
       },
     },
-    // Depth 1 – teal
+    // Depth 1 – muted indigo
     {
       selector: 'node.group-depth-1',
       style: {
-        'background-color': 'rgba(0, 212, 255, 0.10)',
-        'border-color': '#00d4ff',
-        color: '#00d4ff',
+        'background-color': '#121728',
+        'border-color': '#1e2740',
+        'text-background-color': '#171e32',
       },
     },
-    // Depth 2 – amber
+    // Depth 2 – muted teal
     {
       selector: 'node.group-depth-2',
       style: {
-        'background-color': 'rgba(255, 171, 0, 0.10)',
-        'border-color': '#ffab00',
-        color: '#ffab00',
+        'background-color': '#0f1a22',
+        'border-color': '#192a35',
+        'text-background-color': '#14212c',
       },
     },
     // Attack edges (active)
@@ -410,9 +414,13 @@ function getCytoscapeStyle() {
         width: 2,
         'font-size': '10px',
         'font-family': 'Inter, sans-serif',
-        color: '#8899b4',
+        color: '#c8d3e0',
         'text-rotation': 'autorotate',
         'text-margin-y': -10,
+        'text-background-opacity': 0.85,
+        'text-background-color': '#0a0e17',
+        'text-background-padding': '2px',
+        'text-background-shape': 'roundrectangle',
         'arrow-scale': 1.2,
       },
     },
