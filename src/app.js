@@ -6,6 +6,7 @@ import { exportGraph, importGraph } from './io.js';
 import { initToolbar } from './ui/toolbar.js';
 import { initPanel } from './ui/panels.js';
 import { openDialog, confirm, showToast } from './ui/dialogs.js';
+import { showContextMenu, hideContextMenu } from './ui/contextmenu.js';
 
 /** @typedef {import('./model.js').Goal} Goal */
 /** @typedef {import('./model.js').Attack} Attack */
@@ -409,6 +410,78 @@ async function boot() {
       goal.position = { x: pos.x, y: pos.y };
       await putGoal(db, goal);
     }
+  });
+
+  // Context menu on right-click
+  graph.cy.on('cxttap', 'node, edge', (evt) => {
+    const el = evt.target;
+    const entityType = el.data('entityType');
+    const entityId = el.data('entityId');
+    const renderedPos = evt.renderedPosition || { x: 100, y: 100 };
+
+    /** @type {import('./ui/contextmenu.js').ContextMenuItem[]} */
+    const items = [
+      {
+        label: `Edit ${entityType}`,
+        action: () => {
+          el.select();
+        },
+      },
+    ];
+
+    if (entityType === 'goal') {
+      items.push({
+        label: 'Analyze paths from here',
+        action: () => {
+          const reachability = computeReachability(
+            entityId,
+            state.goals,
+            state.attacks,
+            state.groups,
+            state.controls,
+          );
+          graph.clearHighlights();
+          graph.showReachability(reachability.costToReach);
+          const goalName = state.goals.find((g) => g.id === entityId)?.name || entityId;
+          panel.showAnalysis(null, goalName, 'all reachable goals');
+        },
+      });
+    }
+
+    items.push(
+      { label: '', action: () => {}, separator: true },
+      {
+        label: `Delete ${entityType}`,
+        danger: true,
+        action: async () => {
+          const confirmed = await confirm(`Delete this ${entityType}?`);
+          if (!confirmed) return;
+          if (entityType === 'goal') {
+            const attacks = state.attacks.filter((a) => a.sourceId === entityId || a.targetId === entityId);
+            for (const a of attacks) await deleteAttack(db, a.id);
+            await deleteGoal(db, entityId);
+          } else if (entityType === 'attack') {
+            await deleteAttack(db, entityId);
+          } else if (entityType === 'group') {
+            const goals = state.goals.filter((g) => g.groupId === entityId);
+            for (const g of goals) { g.groupId = null; await putGoal(db, g); }
+            const controls = state.controls.filter((c) => c.groupId === entityId);
+            for (const c of controls) await deleteControl(db, c.id);
+            await deleteGroup(db, entityId);
+          }
+          panel.showEmpty();
+          await reload();
+          showToast(`${entityType.charAt(0).toUpperCase() + entityType.slice(1)} deleted`, 'success');
+        },
+      },
+    );
+
+    showContextMenu(renderedPos.x, renderedPos.y, items);
+  });
+
+  // Hide context menu on canvas click
+  graph.cy.on('tap', () => {
+    hideContextMenu();
   });
 
   // Panel close button
