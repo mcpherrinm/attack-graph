@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attack Graph Modeler</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡</text></svg>">
+</head>
+<body>
+  <div id="app">
+    <!-- Toolbar -->
+    <div class="toolbar" id="toolbar">
+      <span class="toolbar__title">Attack Graph</span>
+    </div>
+
+    <!-- Cytoscape Canvas -->
+    <div class="canvas" id="canvas">
+      <div id="cy"></div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="panel" id="panel">
+      <div class="panel__header">
+        <span class="panel__title" id="panel-title">Details</span>
+        <button class="btn btn--ghost btn--icon" id="panel-close" title="Close panel">&times;</button>
+      </div>
+      <div class="panel__content" id="panel-content">
+        <div class="panel__empty">Select a node or edge to view details</div>
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="status-bar">
+      <span id="status-counts">No data loaded</span>
+      <span id="status-info"></span>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

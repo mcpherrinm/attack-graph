@@ -1,0 +1,21 @@
+{
+  "name": "attack-graph",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "tsc --noEmit && bun test"
+  },
+  "dependencies": {
+    "cytoscape": "^3.33.2",
+    "idb": "^8.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/cytoscape": "^3.31.0",
+    "fake-indexeddb": "^6.2.5",
+    "typescript": "^5.9.3"
+  }
+}
