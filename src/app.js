@@ -347,10 +347,9 @@ async function boot() {
       const text = await resp.text();
       const result = await importGraph(text, db);
       if (result.success) {
+        graph.autoLayoutEnabled = false;
+        toolbar.setAutoLayoutActive(false);
         await reload();
-        graph.autoLayoutEnabled = true;
-        toolbar.setAutoLayoutActive(true);
-        graph.autoLayout();
         showToast('Sample graph loaded', 'success');
       } else {
         showToast(`Failed to load sample: ${result.errors[0]}`, 'error', 5000);
