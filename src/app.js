@@ -537,6 +537,20 @@ async function boot() {
   const emptyStateEl = document.getElementById('empty-state');
   document.getElementById('empty-add-group')?.addEventListener('click', () => toolbar.actions.addGroup());
   document.getElementById('empty-add-goal')?.addEventListener('click', () => toolbar.actions.addGoal());
+  document.getElementById('empty-load-sample')?.addEventListener('click', async () => {
+    const resp = await fetch('data/sample-aws.json');
+    const text = await resp.text();
+    const result = await importGraph(text, db);
+    if (result.success) {
+      await reload();
+      graph.autoLayoutEnabled = true;
+      toolbar.setAutoLayoutActive(true);
+      graph.autoLayout();
+      showToast('Sample graph loaded', 'success');
+    } else {
+      showToast(`Failed to load sample: ${result.errors[0]}`, 'error', 5000);
+    }
+  });
 
   // Empty group overlay buttons
   graph.onEmptyGroupAction = (groupId, action) => {
