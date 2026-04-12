@@ -11,6 +11,7 @@
  * @property {() => void} addControl
  * @property {() => void} toggleAutoLayout
  * @property {() => void} runAnalysis
+ * @property {() => void} loadSample
  * @property {() => void} importData
  * @property {() => void} exportData
  * @property {() => void} togglePanel
@@ -39,7 +40,8 @@ export function initToolbar(toolbarEl, actions) {
 
   const sep2 = createSeparator();
 
-  // Import/Export
+  // Sample / Import / Export
+  const sampleBtn = createButton('Sample', 'btn--ghost', actions.loadSample);
   const importBtn = createButton('Import', 'btn--ghost', actions.importData);
   const exportBtn = createButton('Export', 'btn--ghost', actions.exportData);
 
@@ -59,6 +61,7 @@ export function initToolbar(toolbarEl, actions) {
     autoLayoutBtn,
     analyzeBtn,
     sep2,
+    sampleBtn,
     importBtn,
     exportBtn,
     spacer,

@@ -337,6 +337,26 @@ async function boot() {
       });
     },
 
+    loadSample: async () => {
+      const confirmed = state.goals.length > 0 || state.groups.length > 0
+        ? await confirm('Loading the sample will replace all existing data. Continue?')
+        : true;
+      if (!confirmed) return;
+
+      const resp = await fetch('data/sample-aws.json');
+      const text = await resp.text();
+      const result = await importGraph(text, db);
+      if (result.success) {
+        await reload();
+        graph.autoLayoutEnabled = true;
+        toolbar.setAutoLayoutActive(true);
+        graph.autoLayout();
+        showToast('Sample graph loaded', 'success');
+      } else {
+        showToast(`Failed to load sample: ${result.errors[0]}`, 'error', 5000);
+      }
+    },
+
     importData: () => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -537,21 +557,6 @@ async function boot() {
   const emptyStateEl = document.getElementById('empty-state');
   document.getElementById('empty-add-group')?.addEventListener('click', () => toolbar.actions.addGroup());
   document.getElementById('empty-add-goal')?.addEventListener('click', () => toolbar.actions.addGoal());
-  document.getElementById('empty-load-sample')?.addEventListener('click', async () => {
-    const resp = await fetch('data/sample-aws.json');
-    const text = await resp.text();
-    const result = await importGraph(text, db);
-    if (result.success) {
-      await reload();
-      graph.autoLayoutEnabled = true;
-      toolbar.setAutoLayoutActive(true);
-      graph.autoLayout();
-      showToast('Sample graph loaded', 'success');
-    } else {
-      showToast(`Failed to load sample: ${result.errors[0]}`, 'error', 5000);
-    }
-  });
-
   // Empty group overlay buttons
   graph.onEmptyGroupAction = (groupId, action) => {
     if (action === 'addGoal') {
@@ -627,10 +632,9 @@ async function boot() {
     graph.loadElements(state.goals, state.attacks, state.groups, state.controls);
     updateStatusBar();
 
-    // Show/hide empty state, disable graph interaction when empty
+    // Show/hide empty state
     const hasData = state.goals.length > 0 || state.groups.length > 0;
     emptyStateEl?.classList.toggle('hidden', hasData);
-    canvasEl.style.pointerEvents = hasData ? '' : 'none';
   }
 
   function updateStatusBar() {
