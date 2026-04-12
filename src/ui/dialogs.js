@@ -22,77 +22,66 @@
  * @param {string} [params.submitClass]
  */
 export function openDialog({ title, fields, onSubmit, submitLabel = 'Save', submitClass = 'btn--primary' }) {
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-
-  const modal = document.createElement('div');
-  modal.className = 'modal';
+  const overlay = el('div', { className: 'modal-overlay' });
+  const modal = el('div', { className: 'modal' });
 
   // Header
-  const header = document.createElement('div');
-  header.className = 'modal__header';
-  header.innerHTML = `
-    <span class="modal__title">${escapeHtml(title)}</span>
-    <button class="btn btn--ghost btn--icon modal__close">&times;</button>
-  `;
+  const header = el('div', { className: 'modal__header' });
+  const titleSpan = el('span', { className: 'modal__title' }, title);
+  const closeBtn = el('button', { className: 'btn btn--ghost btn--icon modal__close' }, '\u00d7');
+  header.append(titleSpan, closeBtn);
   modal.appendChild(header);
 
   // Body
-  const body = document.createElement('div');
-  body.className = 'modal__body';
+  const body = el('div', { className: 'modal__body' });
 
   /** @type {Map<string, HTMLElement>} */
   const fieldElements = new Map();
 
-  for (const field of fields) {
-    const fieldDiv = document.createElement('div');
-    fieldDiv.className = 'field';
+  for (const fieldDef of fields) {
+    const fieldDiv = el('div', { className: 'field' });
+    fieldDiv.appendChild(el('label', { className: 'field__label' }, fieldDef.label));
 
-    const label = document.createElement('label');
-    label.className = 'field__label';
-    label.textContent = field.label;
-    fieldDiv.appendChild(label);
-
-    if (field.type === 'text' || field.type === 'number') {
-      const input = document.createElement('input');
+    if (fieldDef.type === 'text' || fieldDef.type === 'number') {
+      const input = /** @type {HTMLInputElement} */ (document.createElement('input'));
       input.className = 'input';
-      input.type = field.type;
-      input.name = field.name;
-      if (field.placeholder) input.placeholder = field.placeholder;
-      if (field.defaultValue !== undefined) input.value = String(field.defaultValue);
-      if (field.min !== undefined) input.min = String(field.min);
-      if (field.max !== undefined) input.max = String(field.max);
-      if (field.step !== undefined) input.step = String(field.step);
-      if (field.required) input.required = true;
+      input.type = fieldDef.type;
+      input.name = fieldDef.name;
+      if (fieldDef.placeholder) input.placeholder = fieldDef.placeholder;
+      if (fieldDef.defaultValue !== undefined) input.value = String(fieldDef.defaultValue);
+      if (fieldDef.min !== undefined) input.min = String(fieldDef.min);
+      if (fieldDef.max !== undefined) input.max = String(fieldDef.max);
+      if (fieldDef.step !== undefined) input.step = String(fieldDef.step);
+      if (fieldDef.required) input.required = true;
       fieldDiv.appendChild(input);
-      fieldElements.set(field.name, input);
-    } else if (field.type === 'textarea') {
-      const textarea = document.createElement('textarea');
+      fieldElements.set(fieldDef.name, input);
+    } else if (fieldDef.type === 'textarea') {
+      const textarea = /** @type {HTMLTextAreaElement} */ (document.createElement('textarea'));
       textarea.className = 'input';
-      textarea.name = field.name;
-      if (field.placeholder) textarea.placeholder = field.placeholder;
-      if (field.defaultValue !== undefined) textarea.value = String(field.defaultValue);
+      textarea.name = fieldDef.name;
+      if (fieldDef.placeholder) textarea.placeholder = fieldDef.placeholder;
+      if (fieldDef.defaultValue !== undefined) textarea.value = String(fieldDef.defaultValue);
       fieldDiv.appendChild(textarea);
-      fieldElements.set(field.name, textarea);
-    } else if (field.type === 'select') {
-      const select = document.createElement('select');
+      fieldElements.set(fieldDef.name, textarea);
+    } else if (fieldDef.type === 'select') {
+      const select = /** @type {HTMLSelectElement} */ (document.createElement('select'));
       select.className = 'input';
-      select.name = field.name;
-      for (const opt of field.options || []) {
-        const option = document.createElement('option');
+      select.name = fieldDef.name;
+      for (const opt of fieldDef.options || []) {
+        const option = /** @type {HTMLOptionElement} */ (document.createElement('option'));
         option.value = opt.value;
         option.textContent = opt.label;
-        if (field.defaultValue !== undefined && String(field.defaultValue) === opt.value) {
+        if (fieldDef.defaultValue !== undefined && String(fieldDef.defaultValue) === opt.value) {
           option.selected = true;
         }
         select.appendChild(option);
       }
       fieldDiv.appendChild(select);
-      fieldElements.set(field.name, select);
-    } else if (field.type === 'tags') {
-      const tagContainer = createTagInput(field);
+      fieldElements.set(fieldDef.name, select);
+    } else if (fieldDef.type === 'tags') {
+      const tagContainer = createTagInput(fieldDef);
       fieldDiv.appendChild(tagContainer);
-      fieldElements.set(field.name, tagContainer);
+      fieldElements.set(fieldDef.name, tagContainer);
     }
 
     body.appendChild(fieldDiv);
@@ -101,12 +90,10 @@ export function openDialog({ title, fields, onSubmit, submitLabel = 'Save', subm
   modal.appendChild(body);
 
   // Footer
-  const footer = document.createElement('div');
-  footer.className = 'modal__footer';
-  footer.innerHTML = `
-    <button class="btn btn--ghost modal__cancel">Cancel</button>
-    <button class="btn ${submitClass} modal__submit">${escapeHtml(submitLabel)}</button>
-  `;
+  const footer = el('div', { className: 'modal__footer' });
+  const cancelBtn = el('button', { className: 'btn btn--ghost modal__cancel' }, 'Cancel');
+  const submitBtn = el('button', { className: `btn ${submitClass} modal__submit` }, submitLabel);
+  footer.append(cancelBtn, submitBtn);
   modal.appendChild(footer);
 
   overlay.appendChild(modal);
@@ -122,26 +109,26 @@ export function openDialog({ title, fields, onSubmit, submitLabel = 'Save', subm
   function submit() {
     /** @type {Record<string, unknown>} */
     const values = {};
-    for (const field of fields) {
-      const el = fieldElements.get(field.name);
-      if (!el) continue;
+    for (const fieldDef of fields) {
+      const fieldEl = fieldElements.get(fieldDef.name);
+      if (!fieldEl) continue;
 
-      if (field.type === 'tags') {
-        values[field.name] = getTagValues(el);
-      } else if (field.type === 'number') {
-        values[field.name] = parseFloat(/** @type {HTMLInputElement} */ (el).value) || 0;
-      } else if (field.type === 'select') {
-        values[field.name] = /** @type {HTMLSelectElement} */ (el).value || null;
+      if (fieldDef.type === 'tags') {
+        values[fieldDef.name] = getTagValues(fieldEl);
+      } else if (fieldDef.type === 'number') {
+        values[fieldDef.name] = parseFloat(/** @type {HTMLInputElement} */ (fieldEl).value) || 0;
+      } else if (fieldDef.type === 'select') {
+        values[fieldDef.name] = /** @type {HTMLSelectElement} */ (fieldEl).value || null;
       } else {
-        values[field.name] = /** @type {HTMLInputElement} */ (el).value;
+        values[fieldDef.name] = /** @type {HTMLInputElement} */ (fieldEl).value;
       }
     }
 
     // Basic validation
-    for (const field of fields) {
-      if (field.required && !values[field.name]) {
-        const el = fieldElements.get(field.name);
-        if (el instanceof HTMLElement) el.focus();
+    for (const fieldDef of fields) {
+      if (fieldDef.required && !values[fieldDef.name]) {
+        const fieldEl = fieldElements.get(fieldDef.name);
+        if (fieldEl instanceof HTMLElement) fieldEl.focus();
         return;
       }
     }
@@ -159,9 +146,9 @@ export function openDialog({ title, fields, onSubmit, submitLabel = 'Save', subm
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close();
   });
-  header.querySelector('.modal__close')?.addEventListener('click', close);
-  footer.querySelector('.modal__cancel')?.addEventListener('click', close);
-  footer.querySelector('.modal__submit')?.addEventListener('click', submit);
+  closeBtn.addEventListener('click', close);
+  cancelBtn.addEventListener('click', close);
+  submitBtn.addEventListener('click', submit);
 
   // Enter key submits
   modal.addEventListener('keydown', (e) => {
@@ -182,25 +169,24 @@ export function openDialog({ title, fields, onSubmit, submitLabel = 'Save', subm
  */
 export function confirm(message) {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-
-    const modal = document.createElement('div');
-    modal.className = 'modal';
+    const overlay = el('div', { className: 'modal-overlay' });
+    const modal = el('div', { className: 'modal' });
     modal.style.width = '380px';
 
-    modal.innerHTML = `
-      <div class="modal__header">
-        <span class="modal__title">Confirm</span>
-      </div>
-      <div class="modal__body">
-        <p style="color: var(--text-secondary); font-size: var(--text-sm);">${escapeHtml(message)}</p>
-      </div>
-      <div class="modal__footer">
-        <button class="btn btn--ghost modal__cancel">Cancel</button>
-        <button class="btn btn--danger modal__confirm">Confirm</button>
-      </div>
-    `;
+    const header = el('div', { className: 'modal__header' });
+    header.appendChild(el('span', { className: 'modal__title' }, 'Confirm'));
+    modal.appendChild(header);
+
+    const body = el('div', { className: 'modal__body' });
+    const p = el('p', { style: 'color: var(--text-secondary); font-size: var(--text-sm);' }, message);
+    body.appendChild(p);
+    modal.appendChild(body);
+
+    const footer = el('div', { className: 'modal__footer' });
+    const cancelBtn = el('button', { className: 'btn btn--ghost modal__cancel' }, 'Cancel');
+    const confirmBtn = el('button', { className: 'btn btn--danger modal__confirm' }, 'Confirm');
+    footer.append(cancelBtn, confirmBtn);
+    modal.appendChild(footer);
 
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
@@ -213,15 +199,13 @@ export function confirm(message) {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) close(false);
     });
-    modal.querySelector('.modal__cancel')?.addEventListener('click', () => close(false));
-    modal.querySelector('.modal__confirm')?.addEventListener('click', () => close(true));
+    cancelBtn.addEventListener('click', () => close(false));
+    confirmBtn.addEventListener('click', () => close(true));
     modal.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close(false);
     });
 
-    /** @type {HTMLButtonElement | null} */
-    const confirmBtn = modal.querySelector('.modal__confirm');
-    confirmBtn?.focus();
+    /** @type {HTMLButtonElement} */ (confirmBtn).focus();
   });
 }
 
@@ -235,9 +219,7 @@ export function showToast(message, type = 'info', duration = 3000) {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
-  const toast = document.createElement('div');
-  toast.className = `toast toast--${type}`;
-  toast.textContent = message;
+  const toast = el('div', { className: `toast toast--${type}` }, message);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -247,25 +229,46 @@ export function showToast(message, type = 'info', duration = 3000) {
   }, duration);
 }
 
+// --- Helpers ---
+
 /**
- * Create a tag input widget.
- * @param {FieldDef} field
+ * Create an element with optional attributes and text content.
+ * @param {string} tag
+ * @param {Record<string, string>} [attrs]
+ * @param {string} [text]
  * @returns {HTMLElement}
  */
-function createTagInput(field) {
-  const container = document.createElement('div');
-  container.className = 'tag-input';
-  container.dataset.fieldName = field.name;
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'className') e.className = v;
+      else if (k === 'style') e.setAttribute('style', v);
+      else e.setAttribute(k, v);
+    }
+  }
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 
-  const input = document.createElement('input');
+/**
+ * Create a tag input widget.
+ * @param {FieldDef} fieldDef
+ * @returns {HTMLElement}
+ */
+function createTagInput(fieldDef) {
+  const container = el('div', { className: 'tag-input' });
+  container.dataset.fieldName = fieldDef.name;
+
+  const input = /** @type {HTMLInputElement} */ (document.createElement('input'));
   input.className = 'tag-input__field';
-  input.placeholder = field.placeholder || 'Type and press Enter';
+  input.placeholder = fieldDef.placeholder || 'Type and press Enter';
 
   // Pre-populate with default tags
-  if (field.defaultValue && typeof field.defaultValue === 'string') {
-    const tags = field.defaultValue.split(',').filter((t) => t.trim());
+  if (fieldDef.defaultValue && typeof fieldDef.defaultValue === 'string') {
+    const tags = fieldDef.defaultValue.split(',').filter((t) => t.trim());
     for (const tag of tags) {
-      addTag(container, tag.trim(), 'attack');
+      addTag(container, tag.trim());
     }
   }
 
@@ -274,7 +277,7 @@ function createTagInput(field) {
       e.preventDefault();
       const val = input.value.trim();
       if (val) {
-        addTag(container, val, 'attack');
+        addTag(container, val);
         input.value = '';
       }
     }
@@ -296,15 +299,15 @@ function createTagInput(field) {
  * Add a tag element to a tag input container.
  * @param {HTMLElement} container
  * @param {string} value
- * @param {string} variant
  */
-function addTag(container, value, variant) {
+function addTag(container, value) {
   const input = container.querySelector('.tag-input__field');
-  const tag = document.createElement('span');
-  tag.className = `tag tag--${variant}`;
-  tag.innerHTML = `${escapeHtml(value)} <span class="tag__remove">&times;</span>`;
+  const tag = el('span', { className: 'tag tag--attack' });
   tag.dataset.value = value;
-  tag.querySelector('.tag__remove')?.addEventListener('click', () => tag.remove());
+  tag.appendChild(document.createTextNode(value + ' '));
+  const removeBtn = el('span', { className: 'tag__remove' }, '\u00d7');
+  removeBtn.addEventListener('click', () => tag.remove());
+  tag.appendChild(removeBtn);
   container.insertBefore(tag, input);
 }
 
@@ -317,15 +320,4 @@ function getTagValues(container) {
   return Array.from(container.querySelectorAll('.tag')).map(
     (tag) => /** @type {HTMLElement} */ (tag).dataset.value || '',
   );
-}
-
-/**
- * Escape HTML for safe insertion.
- * @param {string} str
- * @returns {string}
- */
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
 }

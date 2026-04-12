@@ -47,8 +47,7 @@ export function initToolbar(toolbarEl, actions) {
   const spacer = document.createElement('div');
   spacer.style.flex = '1';
 
-  const panelBtn = createButton('Panel', 'btn--ghost btn--icon', actions.togglePanel);
-  panelBtn.innerHTML = '&#9776;';
+  const panelBtn = createButton('\u2630', 'btn--ghost btn--icon', actions.togglePanel);
   panelBtn.title = 'Toggle detail panel';
 
   toolbarEl.append(

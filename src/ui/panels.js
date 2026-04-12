@@ -35,7 +35,9 @@ import { computeRisk, isAttackBlocked, buildGroupMap } from '../model.js';
 export function initPanel(titleEl, contentEl, callbacks) {
   function showEmpty() {
     titleEl.textContent = 'Details';
-    contentEl.innerHTML = '<div class="panel__empty">Select a node or edge to view details</div>';
+    contentEl.textContent = '';
+    const empty = el('div', { className: 'panel__empty' }, 'Select a node or edge to view details');
+    contentEl.appendChild(empty);
   }
 
   /**
@@ -47,31 +49,29 @@ export function initPanel(titleEl, contentEl, callbacks) {
     const group = groups.find((g) => g.id === goal.groupId);
 
     titleEl.textContent = 'Goal';
-    contentEl.innerHTML = `
-      <div class="card">
-        <div class="field">
-          <label class="field__label">Name</label>
-          <input class="input" type="text" value="${escapeAttr(goal.name)}" data-field="name">
-        </div>
-        <div class="field">
-          <label class="field__label">Description</label>
-          <textarea class="input" data-field="description">${escapeHtml(goal.description)}</textarea>
-        </div>
-        <div class="field">
-          <label class="field__label">Group</label>
-          <select class="input" data-field="groupId">
-            <option value="">None (ungrouped)</option>
-            ${groups.map((g) => `<option value="${g.id}" ${g.id === goal.groupId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
-          </select>
-        </div>
-        ${group ? `<div class="prop-list__item"><span class="prop-list__label">Group tags</span><span>${group.tags.map((t) => `<span class="tag tag--group">${escapeHtml(t)}</span>`).join(' ')}</span></div>` : ''}
-      </div>
-      <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-md);">
-        <button class="btn btn--primary btn--small panel-save">Save</button>
-        <button class="btn btn--danger btn--small panel-delete">Delete</button>
-      </div>
-    `;
+    contentEl.textContent = '';
 
+    const card = el('div', { className: 'card' });
+    card.append(
+      field('Name', textInput(goal.name, 'name')),
+      field('Description', textArea(goal.description, 'description')),
+      field('Group', selectInput('groupId',
+        [{ value: '', label: 'None (ungrouped)' }, ...groups.map((g) => ({ value: g.id, label: g.name }))],
+        goal.groupId || '',
+      )),
+    );
+    if (group) {
+      const item = el('div', { className: 'prop-list__item' });
+      const label = el('span', { className: 'prop-list__label' }, 'Group tags');
+      const tagsSpan = el('span');
+      for (const t of group.tags) {
+        tagsSpan.appendChild(el('span', { className: 'tag tag--group' }, t));
+      }
+      item.append(label, tagsSpan);
+      card.appendChild(item);
+    }
+
+    contentEl.append(card, saveDeleteRow());
     bindSave(contentEl, () => {
       const name = getFieldValue(contentEl, 'name');
       const description = getFieldValue(contentEl, 'description');
@@ -98,54 +98,30 @@ export function initPanel(titleEl, contentEl, callbacks) {
     const riskClass = risk > 50 ? 'risk-badge--high' : risk > 20 ? 'risk-badge--medium' : 'risk-badge--low';
 
     titleEl.textContent = 'Attack';
-    contentEl.innerHTML = `
-      <div class="card">
-        <div style="display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
-          <span class="risk-badge ${riskClass}">Risk: ${risk.toFixed(1)}</span>
-          ${blocked.blocked ? `<span class="blocked-badge">Blocked (${blocked.reason})</span>` : ''}
-        </div>
-        <div class="field">
-          <label class="field__label">Name</label>
-          <input class="input" type="text" value="${escapeAttr(attack.name)}" data-field="name">
-        </div>
-        <div class="field">
-          <label class="field__label">Description</label>
-          <textarea class="input" data-field="description">${escapeHtml(attack.description)}</textarea>
-        </div>
-        <div class="field">
-          <label class="field__label">Source Goal</label>
-          <select class="input" data-field="sourceId">
-            ${goals.map((g) => `<option value="${g.id}" ${g.id === attack.sourceId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label class="field__label">Target Goal</label>
-          <select class="input" data-field="targetId">
-            ${goals.map((g) => `<option value="${g.id}" ${g.id === attack.targetId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label class="field__label">Likelihood (0-1)</label>
-          <input class="input" type="number" min="0" max="1" step="0.1" value="${attack.likelihood}" data-field="likelihood">
-        </div>
-        <div class="field">
-          <label class="field__label">Cost</label>
-          <input class="input" type="number" min="0" step="1" value="${attack.cost}" data-field="cost">
-        </div>
-        <div class="field">
-          <label class="field__label">Tags</label>
-          <div class="tag-input panel-tag-input" data-field="tags">
-            ${attack.tags.map((t) => `<span class="tag tag--attack" data-value="${escapeAttr(t)}">${escapeHtml(t)} <span class="tag__remove">&times;</span></span>`).join('')}
-            <input class="tag-input__field" placeholder="Add tag...">
-          </div>
-        </div>
-      </div>
-      <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-md);">
-        <button class="btn btn--primary btn--small panel-save">Save</button>
-        <button class="btn btn--danger btn--small panel-delete">Delete</button>
-      </div>
-    `;
+    contentEl.textContent = '';
 
+    const card = el('div', { className: 'card' });
+
+    const badgeRow = el('div', { style: 'display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);' });
+    badgeRow.appendChild(el('span', { className: `risk-badge ${riskClass}` }, `Risk: ${risk.toFixed(1)}`));
+    if (blocked.blocked) {
+      badgeRow.appendChild(el('span', { className: 'blocked-badge' }, `Blocked (${blocked.reason})`));
+    }
+    card.appendChild(badgeRow);
+
+    const goalOptions = goals.map((g) => ({ value: g.id, label: g.name }));
+
+    card.append(
+      field('Name', textInput(attack.name, 'name')),
+      field('Description', textArea(attack.description, 'description')),
+      field('Source Goal', selectInput('sourceId', goalOptions, attack.sourceId)),
+      field('Target Goal', selectInput('targetId', goalOptions, attack.targetId)),
+      field('Likelihood (0-1)', numberInput(attack.likelihood, 'likelihood', 0, 1, 0.1)),
+      field('Cost', numberInput(attack.cost, 'cost', 0, undefined, 1)),
+      field('Tags', tagInputWidget('tags', 'tag--attack', attack.tags)),
+    );
+
+    contentEl.append(card, saveDeleteRow());
     setupPanelTagInput(contentEl);
 
     bindSave(contentEl, () => {
@@ -174,47 +150,41 @@ export function initPanel(titleEl, contentEl, callbacks) {
     const parentOptions = allGroups.filter((g) => g.id !== group.id);
 
     titleEl.textContent = 'Group';
-    contentEl.innerHTML = `
-      <div class="card">
-        <div class="field">
-          <label class="field__label">Name</label>
-          <input class="input" type="text" value="${escapeAttr(group.name)}" data-field="name">
-        </div>
-        <div class="field">
-          <label class="field__label">Description</label>
-          <textarea class="input" data-field="description">${escapeHtml(group.description)}</textarea>
-        </div>
-        <div class="field">
-          <label class="field__label">Parent Group</label>
-          <select class="input" data-field="parentId">
-            <option value="">None (top-level)</option>
-            ${parentOptions.map((g) => `<option value="${g.id}" ${g.id === group.parentId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label class="field__label">Tags</label>
-          <div class="tag-input panel-tag-input" data-field="tags">
-            ${group.tags.map((t) => `<span class="tag tag--group" data-value="${escapeAttr(t)}">${escapeHtml(t)} <span class="tag__remove">&times;</span></span>`).join('')}
-            <input class="tag-input__field" placeholder="Add tag...">
-          </div>
-        </div>
-      </div>
-      ${childGoals.length > 0 ? `
-      <div class="card" style="margin-top: var(--space-md);">
-        <div class="card__title">Goals in this group (${childGoals.length})</div>
-        ${childGoals.map((g) => `<div class="card__meta">${escapeHtml(g.name)}</div>`).join('')}
-      </div>` : ''}
-      ${appliedControls.length > 0 ? `
-      <div class="card" style="margin-top: var(--space-md);">
-        <div class="card__title">Applied controls (${appliedControls.length})</div>
-        ${appliedControls.map((c) => `<div class="card__meta">${escapeHtml(c.name)} [${c.affectedAttackTags.join(', ')}]</div>`).join('')}
-      </div>` : ''}
-      <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-md);">
-        <button class="btn btn--primary btn--small panel-save">Save</button>
-        <button class="btn btn--danger btn--small panel-delete">Delete</button>
-      </div>
-    `;
+    contentEl.textContent = '';
 
+    const card = el('div', { className: 'card' });
+    card.append(
+      field('Name', textInput(group.name, 'name')),
+      field('Description', textArea(group.description, 'description')),
+      field('Parent Group', selectInput('parentId',
+        [{ value: '', label: 'None (top-level)' }, ...parentOptions.map((g) => ({ value: g.id, label: g.name }))],
+        group.parentId || '',
+      )),
+      field('Tags', tagInputWidget('tags', 'tag--group', group.tags)),
+    );
+    contentEl.appendChild(card);
+
+    if (childGoals.length > 0) {
+      const goalsCard = el('div', { className: 'card', style: 'margin-top: var(--space-md);' });
+      goalsCard.appendChild(el('div', { className: 'card__title' }, `Goals in this group (${childGoals.length})`));
+      for (const g of childGoals) {
+        goalsCard.appendChild(el('div', { className: 'card__meta' }, g.name));
+      }
+      contentEl.appendChild(goalsCard);
+    }
+
+    if (appliedControls.length > 0) {
+      const controlsCard = el('div', { className: 'card', style: 'margin-top: var(--space-md);' });
+      controlsCard.appendChild(el('div', { className: 'card__title' }, `Applied controls (${appliedControls.length})`));
+      for (const c of appliedControls) {
+        const meta = el('div', { className: 'card__meta' });
+        meta.textContent = `${c.name} [${c.affectedAttackTags.join(', ')}]`;
+        controlsCard.appendChild(meta);
+      }
+      contentEl.appendChild(controlsCard);
+    }
+
+    contentEl.appendChild(saveDeleteRow());
     setupPanelTagInput(contentEl);
 
     bindSave(contentEl, () => {
@@ -236,37 +206,25 @@ export function initPanel(titleEl, contentEl, callbacks) {
     const group = groups.find((g) => g.id === control.groupId);
 
     titleEl.textContent = 'Control';
-    contentEl.innerHTML = `
-      <div class="card">
-        <div class="field">
-          <label class="field__label">Name</label>
-          <input class="input" type="text" value="${escapeAttr(control.name)}" data-field="name">
-        </div>
-        <div class="field">
-          <label class="field__label">Description</label>
-          <textarea class="input" data-field="description">${escapeHtml(control.description)}</textarea>
-        </div>
-        <div class="field">
-          <label class="field__label">Applied to Group</label>
-          <select class="input" data-field="groupId">
-            ${groups.map((g) => `<option value="${g.id}" ${g.id === control.groupId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label class="field__label">Affected Attack Tags</label>
-          <div class="tag-input panel-tag-input" data-field="affectedAttackTags">
-            ${control.affectedAttackTags.map((t) => `<span class="tag tag--control" data-value="${escapeAttr(t)}">${escapeHtml(t)} <span class="tag__remove">&times;</span></span>`).join('')}
-            <input class="tag-input__field" placeholder="Add tag...">
-          </div>
-        </div>
-        ${group ? `<div class="card__meta" style="margin-top: var(--space-sm);">Group: ${escapeHtml(group.name)}</div>` : ''}
-      </div>
-      <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-md);">
-        <button class="btn btn--primary btn--small panel-save">Save</button>
-        <button class="btn btn--danger btn--small panel-delete">Delete</button>
-      </div>
-    `;
+    contentEl.textContent = '';
 
+    const card = el('div', { className: 'card' });
+    card.append(
+      field('Name', textInput(control.name, 'name')),
+      field('Description', textArea(control.description, 'description')),
+      field('Applied to Group', selectInput('groupId',
+        groups.map((g) => ({ value: g.id, label: g.name })),
+        control.groupId,
+      )),
+      field('Affected Attack Tags', tagInputWidget('affectedAttackTags', 'tag--control', control.affectedAttackTags)),
+    );
+    if (group) {
+      const meta = el('div', { className: 'card__meta', style: 'margin-top: var(--space-sm);' });
+      meta.textContent = `Group: ${group.name}`;
+      card.appendChild(meta);
+    }
+
+    contentEl.append(card, saveDeleteRow());
     setupPanelTagInput(contentEl);
 
     bindSave(contentEl, () => {
@@ -287,14 +245,20 @@ export function initPanel(titleEl, contentEl, callbacks) {
    */
   function showAnalysis(result, startName, targetName) {
     titleEl.textContent = 'Analysis';
+    contentEl.textContent = '';
+
     if (!result) {
-      contentEl.innerHTML = `
-        <div class="path-result">
-          <div style="color: var(--text-secondary); font-size: var(--text-sm);">
-            No path found from <strong>${escapeHtml(startName)}</strong> to <strong>${escapeHtml(targetName)}</strong>.
-          </div>
-        </div>
-      `;
+      const wrapper = el('div', { className: 'path-result' });
+      const msg = el('div', { style: 'color: var(--text-secondary); font-size: var(--text-sm);' });
+      msg.append(
+        'No path found from ',
+        el('strong', {}, startName),
+        ' to ',
+        el('strong', {}, targetName),
+        '.',
+      );
+      wrapper.appendChild(msg);
+      contentEl.appendChild(wrapper);
       return;
     }
 
@@ -311,23 +275,155 @@ export function initPanel(titleEl, contentEl, callbacks) {
       }
     }
 
-    contentEl.innerHTML = `
-      <div class="path-result">
-        <div class="path-result__cost">Total Cost: ${result.totalCost.toFixed(1)}</div>
-        <div style="margin-top: var(--space-sm); color: var(--text-secondary); font-size: var(--text-xs);">
-          ${escapeHtml(startName)} &rarr; ${escapeHtml(targetName)}
-        </div>
-      </div>
-      <div class="card" style="margin-top: var(--space-md);">
-        <div class="card__title">Path Steps</div>
-        <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); white-space: pre-line;">
-${steps.map((s) => escapeHtml(s)).join('\n')}
-        </div>
-      </div>
-    `;
+    const pathResult = el('div', { className: 'path-result' });
+    pathResult.appendChild(el('div', { className: 'path-result__cost' }, `Total Cost: ${result.totalCost.toFixed(1)}`));
+    const subtitle = el('div', { style: 'margin-top: var(--space-sm); color: var(--text-secondary); font-size: var(--text-xs);' });
+    subtitle.append(startName, ' \u2192 ', targetName);
+    pathResult.appendChild(subtitle);
+
+    const stepsCard = el('div', { className: 'card', style: 'margin-top: var(--space-md);' });
+    stepsCard.appendChild(el('div', { className: 'card__title' }, 'Path Steps'));
+    const stepsBody = el('div', { style: 'font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); white-space: pre-line;' });
+    stepsBody.textContent = steps.join('\n');
+    stepsCard.appendChild(stepsBody);
+
+    contentEl.append(pathResult, stepsCard);
   }
 
   return { showGoal, showAttack, showGroup, showControl, showAnalysis, showEmpty };
+}
+
+// --- DOM helpers ---
+
+/**
+ * Create an element with optional attributes and text content.
+ * @param {string} tag
+ * @param {Record<string, string>} [attrs]
+ * @param {string} [text]
+ * @returns {HTMLElement}
+ */
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'className') e.className = v;
+      else if (k === 'style') e.setAttribute('style', v);
+      else e.setAttribute(k, v);
+    }
+  }
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/**
+ * Create a labeled field wrapper.
+ * @param {string} labelText
+ * @param {HTMLElement} input
+ * @returns {HTMLDivElement}
+ */
+function field(labelText, input) {
+  const div = /** @type {HTMLDivElement} */ (el('div', { className: 'field' }));
+  div.appendChild(el('label', { className: 'field__label' }, labelText));
+  div.appendChild(input);
+  return div;
+}
+
+/**
+ * @param {string} value
+ * @param {string} dataField
+ * @returns {HTMLInputElement}
+ */
+function textInput(value, dataField) {
+  const input = /** @type {HTMLInputElement} */ (el('input', { className: 'input', type: 'text', 'data-field': dataField }));
+  input.value = value;
+  return input;
+}
+
+/**
+ * @param {string} value
+ * @param {string} dataField
+ * @returns {HTMLTextAreaElement}
+ */
+function textArea(value, dataField) {
+  const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', { className: 'input', 'data-field': dataField }));
+  ta.value = value;
+  return ta;
+}
+
+/**
+ * @param {number} value
+ * @param {string} dataField
+ * @param {number} [min]
+ * @param {number} [max]
+ * @param {number} [step]
+ * @returns {HTMLInputElement}
+ */
+function numberInput(value, dataField, min, max, step) {
+  const input = /** @type {HTMLInputElement} */ (el('input', { className: 'input', type: 'number', 'data-field': dataField }));
+  input.value = String(value);
+  if (min !== undefined) input.min = String(min);
+  if (max !== undefined) input.max = String(max);
+  if (step !== undefined) input.step = String(step);
+  return input;
+}
+
+/**
+ * @param {string} dataField
+ * @param {{ value: string, label: string }[]} options
+ * @param {string} selectedValue
+ * @returns {HTMLSelectElement}
+ */
+function selectInput(dataField, options, selectedValue) {
+  const select = /** @type {HTMLSelectElement} */ (el('select', { className: 'input', 'data-field': dataField }));
+  for (const opt of options) {
+    const option = /** @type {HTMLOptionElement} */ (document.createElement('option'));
+    option.value = opt.value;
+    option.textContent = opt.label;
+    option.selected = opt.value === selectedValue;
+    select.appendChild(option);
+  }
+  return select;
+}
+
+/**
+ * Build a tag-input widget with existing tags.
+ * @param {string} dataField
+ * @param {string} tagClass
+ * @param {string[]} tags
+ * @returns {HTMLDivElement}
+ */
+function tagInputWidget(dataField, tagClass, tags) {
+  const container = /** @type {HTMLDivElement} */ (el('div', { className: 'tag-input panel-tag-input', 'data-field': dataField }));
+  for (const t of tags) {
+    container.appendChild(createTagEl(t, tagClass));
+  }
+  const input = /** @type {HTMLInputElement} */ (el('input', { className: 'tag-input__field', placeholder: 'Add tag...' }));
+  container.appendChild(input);
+  return container;
+}
+
+/**
+ * Create a single tag element with a remove button.
+ * @param {string} value
+ * @param {string} tagClass
+ * @returns {HTMLSpanElement}
+ */
+function createTagEl(value, tagClass) {
+  const tag = /** @type {HTMLSpanElement} */ (el('span', { className: `tag ${tagClass}` }));
+  tag.dataset.value = value;
+  tag.appendChild(document.createTextNode(value + ' '));
+  const remove = el('span', { className: 'tag__remove' }, '\u00d7');
+  tag.appendChild(remove);
+  return tag;
+}
+
+/** @returns {HTMLDivElement} */
+function saveDeleteRow() {
+  const row = /** @type {HTMLDivElement} */ (el('div', { style: 'display: flex; gap: var(--space-sm); margin-top: var(--space-md);' }));
+  const save = el('button', { className: 'btn btn--primary btn--small panel-save' }, 'Save');
+  const del = el('button', { className: 'btn btn--danger btn--small panel-delete' }, 'Delete');
+  row.append(save, del);
+  return row;
 }
 
 // --- Helpers ---
@@ -368,20 +464,18 @@ function setupPanelTagInput(container) {
     const input = /** @type {HTMLInputElement | null} */ (tagInput.querySelector('.tag-input__field'));
     if (!input) continue;
 
-    // Set up remove buttons on existing tags
     tagInput.querySelectorAll('.tag__remove').forEach((btn) => {
       btn.addEventListener('click', () => btn.closest('.tag')?.remove());
     });
+
+    const tagClass = tagInput.querySelector('.tag')?.className.replace(/\s*tag\s*/, '') || 'tag--attack';
 
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ',') {
         e.preventDefault();
         const val = input.value.trim();
         if (val) {
-          const tag = document.createElement('span');
-          tag.className = 'tag tag--attack';
-          tag.dataset.value = val;
-          tag.innerHTML = `${escapeHtml(val)} <span class="tag__remove">&times;</span>`;
+          const tag = createTagEl(val, tagClass);
           tag.querySelector('.tag__remove')?.addEventListener('click', () => tag.remove());
           tagInput.insertBefore(tag, input);
           input.value = '';
@@ -409,24 +503,4 @@ function bindSave(container, onSave) {
  */
 function bindDelete(container, onDelete) {
   container.querySelector('.panel-delete')?.addEventListener('click', onDelete);
-}
-
-/**
- * Escape HTML.
- * @param {string} str
- * @returns {string}
- */
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-/**
- * Escape attribute value.
- * @param {string} str
- * @returns {string}
- */
-function escapeAttr(str) {
-  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

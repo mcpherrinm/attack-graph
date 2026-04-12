@@ -633,6 +633,11 @@ boot().catch((err) => {
   console.error('Failed to initialize:', err);
   const app = document.getElementById('app');
   if (app) {
-    app.innerHTML = `<div class="loading" style="color: var(--threat-red);">Failed to initialize: ${String(err)}</div>`;
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'loading';
+    errorDiv.style.color = 'var(--threat-red)';
+    errorDiv.textContent = `Failed to initialize: ${String(err)}`;
+    app.textContent = '';
+    app.appendChild(errorDiv);
   }
 });
