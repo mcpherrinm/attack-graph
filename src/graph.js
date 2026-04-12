@@ -60,7 +60,21 @@ export function createGraph(container) {
       return 0;
     });
 
+    // Compute nesting depth for each group
+    /** @param {string | null | undefined} parentId */
+    function groupDepth(parentId) {
+      let depth = 0;
+      let pid = parentId;
+      while (pid) {
+        depth++;
+        const parent = groups.find(g => g.id === pid);
+        pid = parent?.parentId;
+      }
+      return depth;
+    }
+
     for (const group of sortedGroups) {
+      const depth = groupDepth(group.parentId);
       elements.push({
         group: 'nodes',
         data: {
@@ -70,8 +84,9 @@ export function createGraph(container) {
           entityId: group.id,
           parent: group.parentId ? `group-${group.parentId}` : undefined,
           tags: group.tags,
+          depth,
         },
-        classes: 'group-node',
+        classes: `group-node group-depth-${depth % 3}`,
       });
     }
 
@@ -264,25 +279,49 @@ function getCytoscapeStyle() {
         'padding': '10px',
       },
     },
-    // Group (compound) nodes
+    // Group (compound) nodes – base style
     {
       selector: 'node.group-node',
       style: {
         label: 'data(label)',
         'text-valign': 'top',
         'text-halign': 'center',
-        'background-color': 'rgba(124, 77, 255, 0.08)',
         'background-opacity': 1,
         'border-width': 2,
-        'border-color': '#7c4dff',
         'border-style': 'dashed',
-        color: '#7c4dff',
         'font-size': '14px',
         'font-weight': 'bold',
         'font-family': 'Inter, sans-serif',
         shape: 'round-rectangle',
         'padding': '30px',
         'text-margin-y': -10,
+      },
+    },
+    // Depth 0 – purple
+    {
+      selector: 'node.group-depth-0',
+      style: {
+        'background-color': 'rgba(124, 77, 255, 0.08)',
+        'border-color': '#7c4dff',
+        color: '#7c4dff',
+      },
+    },
+    // Depth 1 – teal
+    {
+      selector: 'node.group-depth-1',
+      style: {
+        'background-color': 'rgba(0, 212, 255, 0.10)',
+        'border-color': '#00d4ff',
+        color: '#00d4ff',
+      },
+    },
+    // Depth 2 – amber
+    {
+      selector: 'node.group-depth-2',
+      style: {
+        'background-color': 'rgba(255, 171, 0, 0.10)',
+        'border-color': '#ffab00',
+        color: '#ffab00',
       },
     },
     // Attack edges (active)
